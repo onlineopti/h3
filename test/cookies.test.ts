@@ -88,6 +88,25 @@ describeMatrix("cookies", (t, { it, expect, describe }) => {
       const result = await t.fetch("/");
       expect(await result.text()).toBe("200");
     });
+
+    it("invalidates cached cookies when header changes and isolates parseCookies mutations", async () => {
+      t.app.get("/", (event) => {
+        const cookies = parseCookies(event);
+        cookies.session = "mutated";
+        expect(getCookie(event, "session")).toBe("abc");
+        event.req.headers.set("cookie", "session=updated; extra=1");
+        expect(getCookie(event, "session")).toBe("updated");
+        expect(getCookie(event, "extra")).toBe("1");
+        return "200";
+      });
+
+      const result = await t.fetch("/", {
+        headers: {
+          Cookie: "session=abc",
+        },
+      });
+      expect(await result.text()).toBe("200");
+    });
   });
 
   describe("setCookie", () => {

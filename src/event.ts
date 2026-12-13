@@ -26,6 +26,8 @@ export const kMalformedURL: unique symbol = /* @__PURE__ */ Symbol.for(`${kEvent
 
 export const kEventDispose: unique symbol = /* @__PURE__ */ Symbol.for(`${kEventNS}dispose`);
 
+export const kEventCookies: unique symbol = /* @__PURE__ */ Symbol.for(`${kEventNS}cookies`);
+
 export interface HTTPEvent<TRequest extends EventHandlerRequest = EventHandlerRequest> {
   /**
    * Incoming HTTP request info.
@@ -33,6 +35,11 @@ export interface HTTPEvent<TRequest extends EventHandlerRequest = EventHandlerRe
    * [MDN Reference](https://developer.mozilla.org/en-US/docs/Web/API/Request)
    */
   req: TypedServerRequest<TRequest>;
+  /** @internal Cached parsed request cookies and the raw `cookie` header string they came from. */
+  [kEventCookies]?: {
+    raw: string;
+    parsed: Record<string, string | undefined>;
+  };
 }
 
 // Internal symbol-keyed state, typed through declaration merging since
@@ -52,6 +59,11 @@ export interface H3Event<TRequest extends EventHandlerRequest = EventHandlerRequ
    * handler return value.
    */
   [kNotFound]?: boolean;
+  /** @internal Cached parsed request cookies and the raw `cookie` header string they came from. */
+  [kEventCookies]?: {
+    raw: string;
+    parsed: Record<string, string | undefined>;
+  };
 }
 
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging -- see interface above

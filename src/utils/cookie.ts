@@ -1,5 +1,5 @@
 import type { CookieSerializeOptions } from "cookie-es";
-import type { H3Event, HTTPEvent } from "../event.ts";
+import { kEventCookies, type H3Event, type HTTPEvent } from "../event.ts";
 import { parseCookie, serializeCookie, parseSetCookie } from "cookie-es";
 import { validateData } from "./internal/validate.ts";
 import type { StandardSchemaV1, FailureResult, InferOutput } from "./internal/standard-schema.ts";
@@ -12,6 +12,19 @@ const CHUNKED_COOKIE = "__chunked__";
 // The limit is approximately 4KB, but may vary by browser and server. We leave some room to be safe.
 const CHUNKS_MAX_LENGTH = 4000;
 
+function _getCookies(event: HTTPEvent): Record<string, string | undefined> {
+  const raw = event.req.headers.get("cookie") || "";
+  const cached = event[kEventCookies];
+  if (cached && cached.raw === raw) {
+    return cached.parsed;
+  }
+  const parsed = parseCookie(raw);
+  if (Object.isExtensible(event)) {
+    event[kEventCookies] = { raw, parsed };
+  }
+  return parsed;
+}
+
 /**
  * Parse the request to get HTTP Cookie header string and returning an object of all cookie name-value pairs.
  * @param event {HTTPEvent} H3 event or req passed by h3 handler
@@ -21,7 +34,7 @@ const CHUNKS_MAX_LENGTH = 4000;
  * ```
  */
 export function parseCookies(event: HTTPEvent): Record<string, string | undefined> {
-  return parseCookie(event.req.headers.get("cookie") || "");
+  return Object.assign(Object.create(null), _getCookies(event));
 }
 
 /**
@@ -66,7 +79,7 @@ export function getValidatedCookies(
  * ```
  */
 export function getCookie(event: HTTPEvent, name: string): string | undefined {
-  return parseCookies(event)[name];
+  return _getCookies(event)[name];
 }
 
 /**
@@ -152,7 +165,7 @@ export function deleteCookie(
  * ```
  */
 export function getChunkedCookie(event: HTTPEvent, name: string): string | undefined {
-  const cookies = parseCookies(event);
+  const cookies = _getCookies(event);
   const mainCookie = cookies[name];
   if (!mainCookie || !mainCookie.startsWith(CHUNKED_COOKIE)) {
     return mainCookie;
